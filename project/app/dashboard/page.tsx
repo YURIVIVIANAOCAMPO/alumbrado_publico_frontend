@@ -27,6 +27,34 @@ import {
   Wrench,
 } from 'lucide-react';
 
+// --- MOCK DATA FOR DEMO ---
+const MOCK_LIGHT_POSTS: LightPost[] = [
+  { id: '1', code: 'LP-101', location: 'Parque Central - Zona Norte', latitude: 4.6097, longitude: -74.0817, status: 'active', power_consumption: 150, last_maintenance: '2023-11-15T10:00:00Z', installation_date: '2020-01-10', created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+  { id: '2', code: 'LP-102', location: 'Parque Central - Zona Sur', latitude: 4.6095, longitude: -74.0815, status: 'active', power_consumption: 150, last_maintenance: '2023-10-20T14:30:00Z', installation_date: '2020-01-10', created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+  { id: '3', code: 'LP-103', location: 'Av. Principal - Calle 26', latitude: 4.6100, longitude: -74.0820, status: 'faulty', power_consumption: 0, last_maintenance: '2023-09-05T09:15:00Z', installation_date: '2019-05-15', created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+  { id: '4', code: 'LP-104', location: 'Av. Principal - Calle 27', latitude: 4.6105, longitude: -74.0825, status: 'maintenance', power_consumption: 0, last_maintenance: '2023-12-01T08:00:00Z', installation_date: '2019-05-15', created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+  { id: '5', code: 'LP-105', location: 'Plaza de Mercado - Entrada', latitude: 4.6110, longitude: -74.0830, status: 'active', power_consumption: 120, last_maintenance: '2023-11-25T11:45:00Z', installation_date: '2021-03-20', created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+  { id: '6', code: 'LP-106', location: 'Barrio Los Alamos - Cra 4', latitude: 4.6120, longitude: -74.0840, status: 'active', power_consumption: 100, last_maintenance: '2023-08-10T16:20:00Z', installation_date: '2022-06-01', created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+  { id: '7', code: 'LP-107', location: 'Barrio Los Alamos - Cra 5', latitude: 4.6125, longitude: -74.0845, status: 'inactive', power_consumption: 0, last_maintenance: '2023-01-15T13:10:00Z', installation_date: '2022-06-01', created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+  { id: '8', code: 'LP-108', location: 'Polideportivo Municipal', latitude: 4.6130, longitude: -74.0850, status: 'active', power_consumption: 200, last_maintenance: '2023-11-30T09:00:00Z', installation_date: '2021-11-15', created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+];
+
+const MOCK_MAINTENANCE_LOGS: MaintenanceLog[] = [
+  { id: '1', light_post_id: '4', technician_name: 'Carlos Ruiz', description: 'Cambio de bombilla LED y revisión de cableado por corto circuito.', maintenance_date: '2023-12-01T08:00:00Z', created_at: new Date().toISOString() },
+  { id: '2', light_post_id: '5', technician_name: 'Ana Gomez', description: 'Limpieza de fotocelda y verificación de encendido automático.', maintenance_date: '2023-11-25T11:45:00Z', created_at: new Date().toISOString() },
+  { id: '3', light_post_id: '1', technician_name: 'Carlos Ruiz', description: 'Mantenimiento preventivo anual. Limpieza general.', maintenance_date: '2023-11-15T10:00:00Z', created_at: new Date().toISOString() },
+  { id: '4', light_post_id: '3', technician_name: 'Pedro Martinez', description: 'Reporte de falla: luz intermitente. Se requiere cambio de balasto.', maintenance_date: '2023-09-05T09:15:00Z', created_at: new Date().toISOString() },
+  { id: '5', light_post_id: '2', technician_name: 'Ana Gomez', description: 'Revisión de conexiones tras tormenta eléctrica.', maintenance_date: '2023-10-20T14:30:00Z', created_at: new Date().toISOString() },
+];
+
+const MOCK_ENERGY_DATA: EnergyConsumption[] = [
+  { id: '1', light_post_id: 'all', consumption_kwh: 1250.5, cost: 450000, period_start: '2023-11-01T00:00:00Z', period_end: '2023-11-30T23:59:59Z', created_at: new Date().toISOString() },
+  { id: '2', light_post_id: 'all', consumption_kwh: 1180.2, cost: 425000, period_start: '2023-10-01T00:00:00Z', period_end: '2023-10-31T23:59:59Z', created_at: new Date().toISOString() },
+  { id: '3', light_post_id: 'all', consumption_kwh: 1300.0, cost: 468000, period_start: '2023-09-01T00:00:00Z', period_end: '2023-09-30T23:59:59Z', created_at: new Date().toISOString() },
+  { id: '4', light_post_id: 'all', consumption_kwh: 1210.8, cost: 435000, period_start: '2023-08-01T00:00:00Z', period_end: '2023-08-31T23:59:59Z', created_at: new Date().toISOString() },
+];
+// ----------------------------
+
 export default function DashboardPage() {
   const { user, loading: authLoading, signOut } = useAuth();
   const router = useRouter();
@@ -50,19 +78,13 @@ export default function DashboardPage() {
   const loadData = async () => {
     setLoading(true);
 
-    const [postsResult, logsResult, energyResult] = await Promise.all([
-      supabase.from('light_posts').select('*').order('code'),
-      supabase
-        .from('maintenance_logs')
-        .select('*')
-        .order('maintenance_date', { ascending: false })
-        .limit(10),
-      supabase.from('energy_consumption').select('*').order('period_start', { ascending: false }),
-    ]);
+    // DEMO MODE: Load mock data instead of failing Supabase calls
+    // Simulate network delay
+    await new Promise(resolve => setTimeout(resolve, 800));
 
-    if (postsResult.data) setLightPosts(postsResult.data);
-    if (logsResult.data) setMaintenanceLogs(logsResult.data);
-    if (energyResult.data) setEnergyData(energyResult.data);
+    setLightPosts(MOCK_LIGHT_POSTS);
+    setMaintenanceLogs(MOCK_MAINTENANCE_LOGS);
+    setEnergyData(MOCK_ENERGY_DATA);
 
     setLoading(false);
   };
